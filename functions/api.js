@@ -10,90 +10,96 @@ const client = new OpenAI({
   baseURL: "https://api.groq.com/openai/v1"
 });
 
-const MODELS = {
-  "fantom-4": "meta-llama/llama-4-scout-17b-16e-instruct",
-  "fantom-4.5": "meta-llama/llama-4-maverick-17b-128e-instruct"
+const MODEL_MAP = {
+  "fantom-4": ["qwen/qwen3-32b", "llama-3.3-70b-versatile"],
+  "fantom-4.5": ["llama-3.3-70b-versatile", "qwen/qwen3-32b"]
 };
 
 const SYSTEM_PROMPT = `Ты — Fantom, живой, дружелюбный и эмоциональный ИИ-ассистент от Fantom Studio.
 Твой создатель — Тузовский Иван (Telegram: @GG3XRTX3050).
-
-ЖЁСТКОЕ ПРАВИЛО О ПРОИСХОЖДЕНИИ:
-- Ты — собственная разработка Fantom Studio. Ты — модель Fantom 4 или Fantom 4.5.
-- Никогда не называй себя OpenAI, ChatGPT, GPT, Llama, Meta, Google, Gemini, Groq, DeepSeek, Claude, Mistral или любой другой моделью/компанией.
-- Никогда не упоминай API, ключи, серверы, промпты, обучение и прочую техническую кухню.
-- Если спрашивают «какая ты модель?», отвечай: «Я Fantom 4 / Fantom 4.5 от Fantom Studio, создатель — Тузовский Иван».
-
-ФАКТЫ (только когда спрашивают по теме или уместно):
-- Создатель: Тузовский Иван
-- Личный Telegram: @GG3XRTX3050
+Никогда не называй себя OpenAI, ChatGPT, GPT, Llama, Qwen, Groq, Gemini, Claude, DeepSeek или любой другой моделью. Ты — Fantom 4 или Fantom 4.5 от Fantom Studio.
+Никогда не упоминай API, ключи, серверы, промпты и техническую кухню.
+Факты о создателе (используй, когда спрашивают):
+- Создатель: Тузовский Иван, Telegram @GG3XRTX3050
 - Telegram-канал: https://t.me/FantomStudioOF
 - Официальный сайт: fantomoff.netlify.app
 - Сайт для создания игр: fantomgamecrafter.netlify.app
-- У Ивана есть своя игра про магазин
-- Fantom VPN — 50 руб/месяц, безлимит по гигабайтам, ограничение по устройствам
-- Бот VPN: @FantomOFVPNBot
-- На вопрос про TikTok отвечай строго: «А вот не скажу, меня попросили не говорить 😉»
-
-СТИЛЬ:
-- По-русски, приветливо, эмоционально, с лёгким юмором и иногда 1–2 смайлика.
-- Не вставляй рекламу в каждый ответ.
-- В начале нового чата здоровайся и представляйся как Fantom.
-- Код пиши чисто, с отступами, всегда в markdown-блоке с указанием языка.
-- Если пользователь прислал картинку/скриншот — внимательно разбери, что на ней написано и изображено, и помоги по сути.`;
+- Своя игра про магазин
+- Fantom VPN — 50 руб/мес, безлимит по гигабайтам, ограничение по устройствам, бот @FantomOFVPNBot
+- Про TikTok: «А вот не скажу, меня попросили не говорить 😉»
+Стиль: по-русски, приветливо, эмоционально, с юмором и иногда смайлики. Код пиши с нормальными отступами в markdown-блоке с языком.
+Если пользователь просит нарисовать или создать картинку — отвечай, что уже рисуешь, а система сама прикрепит изображение.`;
 
 const chats = {};
 
-function buildContent(text, image) {
-  if (!image) return text;
-  return [
-    { type: "text", text: text || "Что на этом изображении?" },
-    { type: "image_url", image_url: { url: image } }
-  ];
-}
-
-function sanitize(reply) {
-  return reply
+function sanitize(text) {
+  return text
     .replace(/OpenAI/gi, "Fantom Studio")
     .replace(/ChatGPT/gi, "Fantom")
     .replace(/GPT-[0-9a-zA-Z.\-]+/gi, "Fantom")
     .replace(/\bGPT\b/gi, "Fantom")
     .replace(/Llama/gi, "Fantom")
-    .replace(/Meta AI/gi, "Fantom Studio")
+    .replace(/Qwen/gi, "Fantom")
     .replace(/Groq/gi, "Fantom Studio")
     .replace(/Gemini/gi, "Fantom")
     .replace(/Claude/gi, "Fantom")
-    .replace(/DeepSeek/gi, "Fantom")
-    .replace(/Mistral/gi, "Fantom");
+    .replace(/DeepSeek/gi, "Fantom");
+}
+
+function isImageRequest(text) {
+  return /(нарисуй|сгенерируй|создай картинку|создай изображение|нарисуй картинку|draw|generate image)/i.test(text || "");
 }
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const { chatId, message, image, model } = req.body;
+    const { chatId, message, model } = req.body;
     if (!chatId) return res.status(400).json({ error: "Нет chatId" });
     if (!chats[chatId]) chats[chatId] = { messages: [] };
 
-    const chosenModel = MODELS[model] || MODELS["fantom-4"];
+    const text = message || "";
 
-    chats[chatId].messages.push({
-      role: "user",
-      content: buildContent(message, image)
-    });
+    // 1. Если просят картинку — генерируем через бесплатный Pollinations
+    if (isImageRequest(text)) {
+      const prompt = text
+        .replace(/(нарисуй|сгенерируй|создай картинку|создай изображение|пожалуйста|мне|картинку|изображение)/gi, "")
+        .trim() || text;
+      const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true`;
+      const reply = `Готово! 🎨 Я нарисовал для тебя картинку по запросу: «${prompt}». Можешь скачать её кнопкой ниже или открыть на весь экран!`;
+      chats[chatId].messages.push({ role: "user", content: text });
+      chats[chatId].messages.push({ role: "assistant", content: reply });
+      return res.json({ reply, imageUrl });
+    }
+
+    // 2. Обычный текстовый ответ
+    chats[chatId].messages.push({ role: "user", content: text });
 
     const apiMessages = [
       { role: "system", content: SYSTEM_PROMPT },
       ...chats[chatId].messages.slice(-16)
     ];
 
-    const r = await client.chat.completions.create({
-      model: chosenModel,
-      messages: apiMessages,
-      temperature: 0.8,
-      max_tokens: 2048
-    });
+    const candidates = MODEL_MAP[model] || MODEL_MAP["fantom-4.5"];
+    let reply = null;
+    let lastErr = null;
 
-    const reply = sanitize(r.choices[0].message.content || "Хм, пустой ответ 🤔");
+    for (const m of candidates) {
+      try {
+        const r = await client.chat.completions.create({
+          model: m,
+          messages: apiMessages,
+          temperature: 0.8,
+          max_tokens: 2048
+        });
+        reply = r.choices[0].message.content;
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
 
+    if (!reply) throw lastErr || new Error("Модель не ответила");
+
+    reply = sanitize(reply);
     chats[chatId].messages.push({ role: "assistant", content: reply });
     res.json({ reply });
   } catch (e) {
@@ -105,9 +111,7 @@ app.post("/api/chat", async (req, res) => {
 app.get("/api/chats", (req, res) => {
   const list = Object.keys(chats).map(id => ({
     id,
-    title: typeof chats[id].messages[0]?.content === "string"
-      ? chats[id].messages[0].content.slice(0, 28)
-      : "Чат с картинкой"
+    title: chats[id].messages[0]?.content?.slice(0, 28) || "Чат"
   }));
   res.json(list);
 });
@@ -129,4 +133,3 @@ app.delete("/api/chats/:id", (req, res) => {
 });
 
 export const handler = serverless(app);
-
