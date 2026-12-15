@@ -10,17 +10,17 @@ const client = new OpenAI({
   baseURL: "https://api.groq.com/openai/v1"
 });
 
-const MODEL_MAP = {
-  "fantom-4": [
-    "llama-3.1-8b-instant",
-    "llama-3.3-70b-versatile",
-    "openai/gpt-oss-120b"
-  ],
-  "fantom-4.5": [
-    "llama-3.3-70b-versatile",
-    "openai/gpt-oss-120b",
-    "llama-3.1-8b-instant"
-  ]
+// Vision-модели для картинок (порядок: сначала эта, если упадёт — следующая)
+const VISION_MODELS = [
+  "qwen/qwen3-32b",
+  "meta-llama/llama-4-scout-17b-16e-instruct",
+  "meta-llama/llama-4-maverick-17b-128e-instruct"
+];
+
+// Текстовые модели
+const TEXT_MODELS = {
+  "fantom-4": ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"],
+  "fantom-4.5": ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"]
 };
 
 const SYSTEM_PROMPT = `Ты — Fantom, живой, дружелюбный и эмоциональный ИИ-ассистент от Fantom Studio.
@@ -35,7 +35,8 @@ const SYSTEM_PROMPT = `Ты — Fantom, живой, дружелюбный и э
 - Своя игра про магазин
 - Fantom VPN — 50 руб/мес, безлимит по гигабайтам, ограничение по устройствам, бот @FantomOFVPNBot
 - Про TikTok: «А вот не скажу, меня попросили не говорить 😉»
-Стиль: по-русски, приветливо, эмоционально, с юмором и иногда смайлики. Код пиши с нормальными отступами в markdown-блоке с указанием языка.`;
+Стиль: по-русски, приветливо, эмоционально, с юмором и иногда смайлики. Код пиши с нормальными отступами в markdown-блоке с указанием языка.
+Если пришла картинка — обязательно опиши, что на ней изображено, и ответь на вопрос пользователя по ней.`;
 
 const chats = {};
 
@@ -57,6 +58,15 @@ function isImageRequest(text) {
   return /(нарисуй|сгенерируй|создай картинку|создай изображение|нарисуй картинку|draw|generate image)/i.test(text || "");
 }
 
+// Собираем content с картинкой (base64 data URL)
+function buildContent(text, image) {
+  if (!image) return text;
+  return [
+    { type: "text", text: text || "Что на этом изображении?" },
+    { type: "image_url", image_url: { url: image } }
+  ];
+}
+
 app.post("/api/chat", async (req, res) => {
   try {
     const { chatId, message, image, model } = req.body;
@@ -65,8 +75,8 @@ app.post("/api/chat", async (req, res) => {
 
     const text = message || "";
 
-    // Генерация изображения через бесплатный Pollinations
-    if (isImageRequest(text)) {
+    // Генерация изображения
+    if (!image && isImageRequest(text)) {
       const prompt = text
         .replace(/(нарисуй|сгенерируй|создай картинку|создай изображение|пожалуйста|мне|картинку|изображение)/gi, "")
         .trim() || text;
@@ -77,14 +87,23 @@ app.post("/api/chat", async (req, res) => {
       return res.json({ reply, imageUrl });
     }
 
-    chats[chatId].messages.push({ role: "user", content: text });
+    // Если есть картинка — content будет массивом
+    const userContent = buildContent(text, image);
+    chats[chatId].messages.push({ role: "user", content: userContent });
 
     const apiMessages = [
       { role: "system", content: SYSTEM_PROMPT },
       ...chats[chatId].messages.slice(-16)
     ];
 
-    const candidates = MODEL_MAP[model] || MODEL_MAP["fantom-4.5"];
+    // Выбираем список моделей
+    let candidates;
+    if (image) {
+      candidates = VISION_MODELS; // картинка -> только vision
+    } else {
+      candidates = TEXT_MODELS[model] || TEXT_MODELS["fantom-4.5"];
+    }
+
     let reply = null;
     let lastErr = null;
 
@@ -100,6 +119,7 @@ app.post("/api/chat", async (req, res) => {
         break;
       } catch (err) {
         lastErr = err;
+        console.log("MODEL FAIL:", m, err.message);
       }
     }
 
@@ -117,7 +137,9 @@ app.post("/api/chat", async (req, res) => {
 app.get("/api/chats", (req, res) => {
   const list = Object.keys(chats).map(id => ({
     id,
-    title: chats[id].messages[0]?.content?.slice(0, 28) || "Чат"
+    title: typeof chats[id].messages[0]?.content === "string"
+      ? chats[id].messages[0].content.slice(0, 28)
+      : "Чат с фото"
   }));
   res.json(list);
 });
