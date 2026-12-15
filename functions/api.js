@@ -11,8 +11,16 @@ const client = new OpenAI({
 });
 
 const MODEL_MAP = {
-  "fantom-4": ["qwen/qwen3-32b", "llama-3.3-70b-versatile"],
-  "fantom-4.5": ["llama-3.3-70b-versatile", "qwen/qwen3-32b"]
+  "fantom-4": [
+    "llama-3.1-8b-instant",
+    "llama-3.3-70b-versatile",
+    "openai/gpt-oss-120b"
+  ],
+  "fantom-4.5": [
+    "llama-3.3-70b-versatile",
+    "openai/gpt-oss-120b",
+    "llama-3.1-8b-instant"
+  ]
 };
 
 const SYSTEM_PROMPT = `Ты — Fantom, живой, дружелюбный и эмоциональный ИИ-ассистент от Fantom Studio.
@@ -27,8 +35,7 @@ const SYSTEM_PROMPT = `Ты — Fantom, живой, дружелюбный и э
 - Своя игра про магазин
 - Fantom VPN — 50 руб/мес, безлимит по гигабайтам, ограничение по устройствам, бот @FantomOFVPNBot
 - Про TikTok: «А вот не скажу, меня попросили не говорить 😉»
-Стиль: по-русски, приветливо, эмоционально, с юмором и иногда смайлики. Код пиши с нормальными отступами в markdown-блоке с языком.
-Если пользователь просит нарисовать или создать картинку — отвечай, что уже рисуешь, а система сама прикрепит изображение.`;
+Стиль: по-русски, приветливо, эмоционально, с юмором и иногда смайлики. Код пиши с нормальными отступами в markdown-блоке с указанием языка.`;
 
 const chats = {};
 
@@ -52,25 +59,24 @@ function isImageRequest(text) {
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const { chatId, message, model } = req.body;
+    const { chatId, message, image, model } = req.body;
     if (!chatId) return res.status(400).json({ error: "Нет chatId" });
     if (!chats[chatId]) chats[chatId] = { messages: [] };
 
     const text = message || "";
 
-    // 1. Если просят картинку — генерируем через бесплатный Pollinations
+    // Генерация изображения через бесплатный Pollinations
     if (isImageRequest(text)) {
       const prompt = text
         .replace(/(нарисуй|сгенерируй|создай картинку|создай изображение|пожалуйста|мне|картинку|изображение)/gi, "")
         .trim() || text;
       const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true`;
-      const reply = `Готово! 🎨 Я нарисовал для тебя картинку по запросу: «${prompt}». Можешь скачать её кнопкой ниже или открыть на весь экран!`;
+      const reply = `Готово! 🎨 Я нарисовал картинку по запросу: «${prompt}». Можешь скачать её кнопкой ниже или открыть на весь экран!`;
       chats[chatId].messages.push({ role: "user", content: text });
       chats[chatId].messages.push({ role: "assistant", content: reply });
       return res.json({ reply, imageUrl });
     }
 
-    // 2. Обычный текстовый ответ
     chats[chatId].messages.push({ role: "user", content: text });
 
     const apiMessages = [
@@ -104,7 +110,7 @@ app.post("/api/chat", async (req, res) => {
     res.json({ reply });
   } catch (e) {
     console.log("ERR:", e.message);
-    res.json({ reply: "Ой, что-то пошло не так 😅 Попробуй ещё раз." });
+    res.json({ reply: "Ошибка: " + e.message });
   }
 });
 
