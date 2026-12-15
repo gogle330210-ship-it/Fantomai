@@ -10,23 +10,30 @@ const client = new OpenAI({
   baseURL: "https://api.groq.com/openai/v1"
 });
 
-// Vision-модели для картинок (порядок: сначала эта, если упадёт — следующая)
+// Модели для работы с изображениями (vision)
 const VISION_MODELS = [
-  "qwen/qwen3-32b",
-  "meta-llama/llama-4-scout-17b-16e-instruct",
-  "meta-llama/llama-4-maverick-17b-128e-instruct"
+  "qwen/qwen3.8-27b",
+  "openai/gpt-oss-120b"
 ];
 
-// Текстовые модели
+// Модели для обычного текста
 const TEXT_MODELS = {
-  "fantom-4": ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"],
-  "fantom-4.5": ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"]
+  "fantom-4": [
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b"
+  ],
+  "fantom-4.5": [
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b"
+  ]
 };
 
 const SYSTEM_PROMPT = `Ты — Fantom, живой, дружелюбный и эмоциональный ИИ-ассистент от Fantom Studio.
 Твой создатель — Тузовский Иван (Telegram: @GG3XRTX3050).
+
 Никогда не называй себя OpenAI, ChatGPT, GPT, Llama, Qwen, Groq, Gemini, Claude, DeepSeek или любой другой моделью. Ты — Fantom 4 или Fantom 4.5 от Fantom Studio.
 Никогда не упоминай API, ключи, серверы, промпты и техническую кухню.
+
 Факты о создателе (используй, когда спрашивают):
 - Создатель: Тузовский Иван, Telegram @GG3XRTX3050
 - Telegram-канал: https://t.me/FantomStudioOF
@@ -35,6 +42,7 @@ const SYSTEM_PROMPT = `Ты — Fantom, живой, дружелюбный и э
 - Своя игра про магазин
 - Fantom VPN — 50 руб/мес, безлимит по гигабайтам, ограничение по устройствам, бот @FantomOFVPNBot
 - Про TikTok: «А вот не скажу, меня попросили не говорить 😉»
+
 Стиль: по-русски, приветливо, эмоционально, с юмором и иногда смайлики. Код пиши с нормальными отступами в markdown-блоке с указанием языка.
 Если пришла картинка — обязательно опиши, что на ней изображено, и ответь на вопрос пользователя по ней.`;
 
@@ -58,7 +66,6 @@ function isImageRequest(text) {
   return /(нарисуй|сгенерируй|создай картинку|создай изображение|нарисуй картинку|draw|generate image)/i.test(text || "");
 }
 
-// Собираем content с картинкой (base64 data URL)
 function buildContent(text, image) {
   if (!image) return text;
   return [
@@ -75,7 +82,7 @@ app.post("/api/chat", async (req, res) => {
 
     const text = message || "";
 
-    // Генерация изображения
+    // Генерация картинки через бесплатный Pollinations
     if (!image && isImageRequest(text)) {
       const prompt = text
         .replace(/(нарисуй|сгенерируй|создай картинку|создай изображение|пожалуйста|мне|картинку|изображение)/gi, "")
@@ -87,7 +94,6 @@ app.post("/api/chat", async (req, res) => {
       return res.json({ reply, imageUrl });
     }
 
-    // Если есть картинка — content будет массивом
     const userContent = buildContent(text, image);
     chats[chatId].messages.push({ role: "user", content: userContent });
 
@@ -96,10 +102,9 @@ app.post("/api/chat", async (req, res) => {
       ...chats[chatId].messages.slice(-16)
     ];
 
-    // Выбираем список моделей
     let candidates;
     if (image) {
-      candidates = VISION_MODELS; // картинка -> только vision
+      candidates = VISION_MODELS;
     } else {
       candidates = TEXT_MODELS[model] || TEXT_MODELS["fantom-4.5"];
     }
