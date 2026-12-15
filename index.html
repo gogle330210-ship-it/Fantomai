@@ -20,10 +20,12 @@
   #overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.25s;z-index:15}
   #overlay.show{opacity:1;pointer-events:auto}
   #main{flex:1;display:flex;flex-direction:column;height:100dvh;width:100%}
-  header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#11151d;border-bottom:1px solid #1f2633}
-  .menu-btn{background:none;border:none;color:#e9edf5;font-size:22px;cursor:pointer;padding:4px 8px}
+  header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#11151d;border-bottom:1px solid #1f2633}
+  .menu-btn{background:none;border:none;color:#e9edf5;font-size:22px;cursor:pointer;padding:4px 6px}
+  .head-info{flex:1;min-width:0}
   header h1{margin:0;font-size:17px;font-weight:700}
-  header p{margin:0;font-size:11px;color:#8a94a6}
+  header p{margin:2px 0 0;font-size:11px;color:#8a94a6}
+  select.model{background:#1c2230;color:#e9edf5;border:1px solid #2b3447;border-radius:10px;padding:7px 10px;font-size:13px;outline:none}
   #chat{flex:1;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:12px}
   .row{display:flex;flex-direction:column;max-width:88%}
   .row.user{align-self:flex-end;align-items:flex-end}
@@ -31,14 +33,19 @@
   .bubble{padding:11px 14px;border-radius:16px;line-height:1.5;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
   .row.user .bubble{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border-bottom-right-radius:4px}
   .row.bot .bubble{background:#161b26;border:1px solid #1f2633;border-bottom-left-radius:4px}
+  .bubble img.sent{max-width:220px;border-radius:10px;display:block;margin-bottom:6px}
   .copy{margin-top:6px;font-size:12px;background:#232b3d;color:#b9c3d6;border:none;border-radius:8px;padding:6px 11px;cursor:pointer}
   .code-block{margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid #263043;background:#0d1117;width:100%}
   .code-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#161b26;font-size:12px;color:#8b98ad;border-bottom:1px solid #263043}
   .code-head button{background:#232b3d;color:#d0d8e8;border:none;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
   .code-block pre{margin:0;padding:12px;overflow-x:auto;font-size:13px;line-height:1.5}
-  footer{display:flex;gap:8px;padding:10px 12px;background:#11151d;border-top:1px solid #1f2633}
+  #preview{display:none;padding:8px 12px;background:#11151d;border-top:1px solid #1f2633;align-items:center;gap:10px}
+  #preview img{width:52px;height:52px;object-fit:cover;border-radius:8px}
+  #preview button{background:#2b3345;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px}
+  footer{display:flex;gap:8px;padding:10px 12px;background:#11151d;border-top:1px solid #1f2633;align-items:center}
+  .attach{background:#1c2230;border:1px solid #2b3447;color:#e9edf5;border-radius:12px;padding:10px 12px;font-size:18px;cursor:pointer}
   input{flex:1;min-width:0;padding:13px 15px;border-radius:14px;border:1px solid #263043;background:#0a0c10;color:#fff;font-size:16px;outline:none}
-  button.send{flex:0 0 auto;padding:0 18px;border:none;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;font-size:18px;cursor:pointer}
+  button.send{flex:0 0 auto;padding:0 18px;border:none;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;font-size:18px;cursor:pointer;height:48px}
 </style>
 </head>
 <body>
@@ -51,10 +58,21 @@
 <div id="main">
   <header>
     <button class="menu-btn" id="openSb">☰</button>
-    <div><h1>Fantom</h1><p>ИИ-ассистент • Fantom Studio</p></div>
+    <div class="head-info"><h1>Fantom</h1><p>Fantom Studio • Тузовский Иван</p></div>
+    <select class="model" id="modelSelect">
+      <option value="fantom-4">Fantom 4</option>
+      <option value="fantom-4.5">Fantom 4.5</option>
+    </select>
   </header>
   <div id="chat"></div>
+  <div id="preview">
+    <img id="previewImg" src="">
+    <span>Фото прикреплено</span>
+    <button id="removeImg">Убрать</button>
+  </div>
   <footer>
+    <button class="attach" id="attachBtn">📎</button>
+    <input type="file" id="fileInput" accept="image/*" style="display:none">
     <input id="input" placeholder="Напиши сообщение..." autocomplete="off"/>
     <button class="send" id="send">➤</button>
   </footer>
@@ -62,16 +80,31 @@
 <script>
 const chatEl=document.getElementById("chat"),input=document.getElementById("input"),send=document.getElementById("send");
 const sidebar=document.getElementById("sidebar"),overlay=document.getElementById("overlay"),chatList=document.getElementById("chatList");
-let currentChatId=null;
+const fileInput=document.getElementById("fileInput"),attachBtn=document.getElementById("attachBtn");
+const preview=document.getElementById("preview"),previewImg=document.getElementById("previewImg"),removeImg=document.getElementById("removeImg");
+const modelSelect=document.getElementById("modelSelect");
+let currentChatId=null, currentImage=null;
 
 function toggleSb(open){ sidebar.classList.toggle("open",open); overlay.classList.toggle("show",open); }
 document.getElementById("openSb").onclick=()=>{loadChats();toggleSb(true)};
 document.getElementById("closeSb").onclick=()=>toggleSb(false);
 overlay.onclick=()=>toggleSb(false);
 
-function renderMessage(text, who){
+attachBtn.onclick=()=>fileInput.click();
+fileInput.onchange=()=>{
+  const f=fileInput.files[0]; if(!f)return;
+  if(f.size>4*1024*1024){alert("Файл больше 4 МБ, выбери поменьше");return;}
+  const reader=new FileReader();
+  reader.onload=()=>{ currentImage=reader.result; previewImg.src=currentImage; preview.style.display="flex"; };
+  reader.readAsDataURL(f);
+};
+removeImg.onclick=()=>{ currentImage=null; fileInput.value=""; preview.style.display="none"; };
+
+function renderMessage(content, who){
   const row=document.createElement("div"); row.className="row "+who;
   const bubble=document.createElement("div"); bubble.className="bubble";
+  const text = typeof content === "string" ? content : "";
+
   if(who==="bot"){
     const parts=text.split(/```(\w+)?\n([\s\S]*?)```/g);
     let i=0;
@@ -104,6 +137,14 @@ function renderMessage(text, who){
   chatEl.appendChild(row); chatEl.scrollTop=chatEl.scrollHeight;
 }
 
+function renderUserWithImage(text, img){
+  const row=document.createElement("div"); row.className="row user";
+  const bubble=document.createElement("div"); bubble.className="bubble";
+  const im=document.createElement("img"); im.className="sent"; im.src=img; bubble.appendChild(im);
+  if(text) bubble.appendChild(document.createTextNode(text));
+  row.appendChild(bubble); chatEl.appendChild(row); chatEl.scrollTop=chatEl.scrollHeight;
+}
+
 async function loadChats(){
   const res=await fetch("/api/chats"); const list=await res.json();
   chatList.innerHTML="";
@@ -127,16 +168,26 @@ async function newChat(){
 async function openChat(id){
   currentChatId=id;
   const res=await fetch("/api/chats/"+id); const c=await res.json();
-  chatEl.innerHTML=""; c.messages.forEach(m=>renderMessage(m.content,m.role==="user"?"user":"bot"));
+  chatEl.innerHTML="";
+  c.messages.forEach(m=>{
+    if(typeof m.content === "string") renderMessage(m.content, m.role==="user"?"user":"bot");
+    else renderMessage("[Фото]","user");
+  });
   toggleSb(false);
 }
 
 async function sendMsg(){
-  const text=input.value.trim(); if(!text)return;
+  const text=input.value.trim();
+  if(!text && !currentImage) return;
   if(!currentChatId) await newChat();
-  input.value=""; renderMessage(text,"user"); send.disabled=true;
+  input.value="";
+  if(currentImage) renderUserWithImage(text, currentImage);
+  else renderMessage(text,"user");
+  const payload={chatId:currentChatId,message:text,image:currentImage,model:modelSelect.value};
+  currentImage=null; fileInput.value=""; preview.style.display="none";
+  send.disabled=true;
   try{
-    const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chatId:currentChatId,message:text})});
+    const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await res.json(); renderMessage(d.reply||"Ошибка","bot");
   }catch(e){ renderMessage("Сетевая ошибка 😢","bot"); }
   send.disabled=false; input.focus();
