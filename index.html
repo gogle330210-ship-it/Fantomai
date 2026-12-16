@@ -195,6 +195,24 @@
     background: var(--user-grad); display: grid; place-items: center;
     font-size: 28px; box-shadow: 0 10px 30px rgba(91,140,255,.35);
   }
+
+  /* Пульсирующий индикатор */
+  .typing {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-radius: 18px;
+    background: var(--bot-bg); border: 1px solid var(--border);
+    border-bottom-left-radius: 6px;
+  }
+  .typing-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulseDot 1.4s ease-in-out infinite;
+  }
+  .typing-text { font-size: 14px; color: var(--muted); }
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(0.8); opacity: 0.5; }
+    50% { transform: scale(1.2); opacity: 1; }
+  }
 </style>
 </head>
 <body>
@@ -288,23 +306,33 @@ removeImg.onclick = () => {
   currentImage = null; fileInput.value = ""; preview.style.display = "none";
 };
 
-const EXT_MAP = {
-  java: "java", python: "py", py: "py", javascript: "js", js: "js",
-  html: "html", css: "css", cpp: "cpp", cxx: "cpp", c: "c",
-  csharp: "cs", cs: "cs", json: "json", xml: "xml", kotlin: "kt",
-  kotlinlang: "kt", kt: "kt", swift: "swift", php: "php", ruby: "rb",
-  rb: "rb", go: "go", golang: "go", rust: "rs", rs: "rs", sql: "sql",
-  bash: "sh", sh: "sh", shell: "sh", typescript: "ts", ts: "ts",
-  yaml: "yml", yml: "yml", markdown: "md", md: "md", text: "txt", txt: "txt"
-};
-
 function detectExt(lang, code) {
   let l = (lang || "").toLowerCase().trim();
-  if (EXT_MAP[l]) return EXT_MAP[l];
-  if (/public\s+class\s+|@SubscribeEvent|net\.minecraft/i.test(code)) return "java";
-  if (/^\s*def\s+\w+\(|^import\s+\w+$/m.test(code)) return "py";
+  const map = {
+    java: "java",
+    python: "py", py: "py",
+    javascript: "js", js: "js",
+    html: "html", css: "css",
+    cpp: "cpp", cxx: "cpp", c: "c",
+    csharp: "cs", cs: "cs",
+    json: "json", xml: "xml",
+    kotlin: "kt", kotlinlang: "kt", kt: "kt",
+    swift: "swift", php: "php",
+    ruby: "rb", rb: "rb",
+    go: "go", golang: "go",
+    rust: "rs", rs: "rs",
+    sql: "sql",
+    bash: "sh", sh: "sh", shell: "sh",
+    typescript: "ts", ts: "ts",
+    yaml: "yml", yml: "yml",
+    markdown: "md", md: "md"
+  };
+  if (map[l]) return map[l];
+
+  if (/public\s+class\s+|@SubscribeEvent|net\.minecraft|System\.out\.println/i.test(code)) return "java";
+  if (/^\s*def\s+\w+\(|^\s*import\s+\w+/m.test(code)) return "py";
   if (/<!DOCTYPE html>|<html[\s>]/i.test(code)) return "html";
-  if (/function\s+\w+\(|=>|const\s+\w+\s*=/m.test(code)) return "js";
+  if (/function\s+\w+\(|=>|const\s+\w+\s*=|let\s+\w+\s*=/m.test(code)) return "js";
   if (/#include\s*<|int\s+main\s*\(/m.test(code)) return "cpp";
   if (/^\s*SELECT\s+|CREATE\s+TABLE/i.test(code)) return "sql";
   if (/^\s*\{[\s\S]*\}\s*$/m.test(code)) return "json";
@@ -329,14 +357,44 @@ function renderWelcome() {
   chatEl.appendChild(w);
 }
 
-function extractCodeBlocks(text) {
-  const blocks = [];
-  const re = /```(\w+)?\n([\s\S]*?)```/g;
-  let m;
-  while ((m = re.exec(text)) !== null) {
-    blocks.push({ lang: m[1] || "", code: m[2] });
-  }
-  return blocks;
+function addCodeBlock(container, lang, code) {
+  const block = document.createElement("div");
+  block.className = "code-block";
+
+  const head = document.createElement("div");
+  head.className = "code-head";
+
+  const ext = detectExt(lang, code);
+  const label = document.createElement("span");
+  label.textContent = (lang || ext || "code").toUpperCase();
+  head.appendChild(label);
+
+  const btns = document.createElement("div");
+  btns.className = "code-btns";
+
+  const btnCopy = document.createElement("button");
+  btnCopy.textContent = "Копировать";
+  btnCopy.onclick = () => navigator.clipboard.writeText(code).then(() => {
+    btnCopy.textContent = "Скопировано ✓";
+    setTimeout(() => btnCopy.textContent = "Копировать", 1500);
+  });
+
+  const btnDl = document.createElement("button");
+  btnDl.textContent = "Скачать ." + ext;
+  btnDl.onclick = () => downloadFile("fantom-file." + ext, code);
+
+  btns.appendChild(btnCopy);
+  btns.appendChild(btnDl);
+  head.appendChild(btns);
+
+  const pre = document.createElement("pre");
+  const codeEl = document.createElement("code");
+  codeEl.textContent = code;
+  pre.appendChild(codeEl);
+
+  block.appendChild(head);
+  block.appendChild(pre);
+  container.appendChild(block);
 }
 
 function renderMessage(text, who, imageUrl) {
@@ -387,7 +445,7 @@ function renderMessage(text, who, imageUrl) {
     });
     actions.appendChild(copyBtn);
 
-    if (extractCodeBlocks(text).length > 0) {
+    if (text.includes("```")) {
       const dlAll = document.createElement("button");
       dlAll.className = "action-btn";
       dlAll.textContent = "Скачать .txt";
@@ -404,46 +462,6 @@ function renderMessage(text, who, imageUrl) {
   chatEl.scrollTop = chatEl.scrollHeight;
 }
 
-function addCodeBlock(container, lang, code) {
-  const block = document.createElement("div");
-  block.className = "code-block";
-
-  const head = document.createElement("div");
-  head.className = "code-head";
-
-  const ext = detectExt(lang, code);
-  const label = document.createElement("span");
-  label.textContent = (lang || ext || "code").toUpperCase();
-  head.appendChild(label);
-
-  const btns = document.createElement("div");
-  btns.className = "code-btns";
-
-  const btnCopy = document.createElement("button");
-  btnCopy.textContent = "Копировать";
-  btnCopy.onclick = () => navigator.clipboard.writeText(code).then(() => {
-    btnCopy.textContent = "Скопировано ✓";
-    setTimeout(() => btnCopy.textContent = "Копировать", 1500);
-  });
-
-  const btnDl = document.createElement("button");
-  btnDl.textContent = "Скачать ." + ext;
-  btnDl.onclick = () => downloadFile("fantom-file." + ext, code);
-
-  btns.appendChild(btnCopy);
-  btns.appendChild(btnDl);
-  head.appendChild(btns);
-
-  const pre = document.createElement("pre");
-  const codeEl = document.createElement("code");
-  codeEl.textContent = code;
-  pre.appendChild(codeEl);
-
-  block.appendChild(head);
-  block.appendChild(pre);
-  container.appendChild(block);
-}
-
 function renderUserWithImage(text, img) {
   const row = document.createElement("div");
   row.className = "row user";
@@ -456,6 +474,34 @@ function renderUserWithImage(text, img) {
   row.appendChild(bubble);
   chatEl.appendChild(row);
   chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function showTyping() {
+  hideTyping();
+  const row = document.createElement("div");
+  row.className = "row bot";
+  row.id = "typingRow";
+
+  const bubble = document.createElement("div");
+  bubble.className = "typing";
+
+  const dot = document.createElement("div");
+  dot.className = "typing-dot";
+
+  const text = document.createElement("div");
+  text.className = "typing-text";
+  text.textContent = "Fantom думает...";
+
+  bubble.appendChild(dot);
+  bubble.appendChild(text);
+  row.appendChild(bubble);
+  chatEl.appendChild(row);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById("typingRow");
+  if (el) el.remove();
 }
 
 async function loadChats() {
@@ -523,6 +569,7 @@ async function sendMsg() {
   };
   currentImage = null; fileInput.value = ""; preview.style.display = "none";
   send.disabled = true;
+  showTyping();
 
   try {
     const res = await fetch("/api/chat", {
@@ -531,8 +578,10 @@ async function sendMsg() {
       body: JSON.stringify(payload)
     });
     const d = await res.json();
+    hideTyping();
     renderMessage(d.reply || "Ошибка", "bot", d.imageUrl);
   } catch (e) {
+    hideTyping();
     renderMessage("Сетевая ошибка 😢", "bot");
   }
   send.disabled = false;
