@@ -6,33 +6,29 @@
 <title>Fantom</title>
 <style>
   :root {
-    --bg: #0d0f14;
-    --panel: #141821;
-    --panel-2: #1a1f2b;
-    --border: #232a3a;
-    --text: #eef2f8;
-    --muted: #8b96ac;
-    --accent: #4f7cff;
-    --accent-2: #7c5cff;
-    --user-grad: linear-gradient(135deg, #4f7cff, #6f5bff);
-    --bot-bg: #171c27;
-    --shadow: 0 8px 30px rgba(0,0,0,.35);
+    --bg: #0c0e14;
+    --panel: #131720;
+    --panel-2: #1a2030;
+    --border: #242c3e;
+    --text: #eef2f9;
+    --muted: #8b96ad;
+    --accent: #5b8cff;
+    --accent-2: #8a6cff;
+    --user-grad: linear-gradient(135deg, #5b8cff, #7c5cff);
+    --bot-bg: #171c28;
+    --shadow: 0 10px 34px rgba(0,0,0,.4);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; height: 100dvh; overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text);
-    display: flex;
+    background: var(--bg); color: var(--text); display: flex;
   }
-
-  /* Sidebar */
   #sidebar {
     position: fixed; inset: 0 auto 0 0; width: 82%; max-width: 320px;
     background: var(--panel); border-right: 1px solid var(--border);
     transform: translateX(-100%); transition: transform .25s cubic-bezier(.4,0,.2,1);
-    z-index: 30; display: flex; flex-direction: column;
-    box-shadow: var(--shadow);
+    z-index: 30; display: flex; flex-direction: column; box-shadow: var(--shadow);
   }
   #sidebar.open { transform: translateX(0); }
   .sb-top {
@@ -48,60 +44,44 @@
   .sb-new {
     margin: 14px; padding: 13px; border: none; border-radius: 14px;
     background: var(--user-grad); color: #fff; font-size: 15px; font-weight: 600;
-    cursor: pointer; box-shadow: 0 6px 18px rgba(79,124,255,.35);
+    cursor: pointer; box-shadow: 0 6px 18px rgba(91,140,255,.35);
   }
   #chatList { flex: 1; overflow-y: auto; padding: 0 10px 10px; }
   .chat-item {
     padding: 12px 14px; border-radius: 12px; margin-bottom: 6px;
     display: flex; align-items: center; justify-content: space-between;
-    cursor: pointer; font-size: 14px; color: var(--text);
-    transition: background .15s;
+    cursor: pointer; font-size: 14px; transition: background .15s;
   }
   .chat-item:hover, .chat-item.active { background: var(--panel-2); }
-  .chat-item span {
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
-  }
+  .chat-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
   .chat-del {
     background: none; border: none; color: var(--muted); font-size: 15px;
     padding: 4px 6px; border-radius: 6px; cursor: pointer;
   }
   .chat-del:hover { color: #ff6b6b; }
-
   #overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,.55);
     opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 25;
   }
   #overlay.show { opacity: 1; pointer-events: auto; }
 
-  /* Main */
-  #main {
-    flex: 1; display: flex; flex-direction: column;
-    height: 100dvh; width: 100%;
-  }
+  #main { flex: 1; display: flex; flex-direction: column; height: 100dvh; width: 100%; }
   header {
-    display: flex; align-items: center; gap: 12px;
-    padding: 12px 16px; background: rgba(20,24,33,.92);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; background: rgba(19,23,32,.95);
+    backdrop-filter: blur(12px); border-bottom: 1px solid var(--border);
   }
   .head-title { flex: 1; min-width: 0; }
-  .head-title h1 {
-    margin: 0; font-size: 18px; font-weight: 700;
-    letter-spacing: .2px;
-  }
-  .head-title p {
-    margin: 2px 0 0; font-size: 11.5px; color: var(--muted);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
+  .head-title h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: .2px; }
+  .head-title p { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; }
   .model-pill {
     appearance: none; -webkit-appearance: none;
     background: var(--panel-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 12px;
-    padding: 8px 12px; font-size: 13px; font-weight: 600;
-    outline: none;
+    border: 1px solid var(--border); border-radius: 11px;
+    padding: 7px 10px; font-size: 12.5px; font-weight: 600; outline: none;
   }
 
-  /* Chat */
   #chat {
     flex: 1; overflow-y: auto; padding: 18px 14px 8px;
     display: flex; flex-direction: column; gap: 14px;
@@ -109,37 +89,29 @@
   .row { display: flex; flex-direction: column; max-width: 88%; }
   .row.user { align-self: flex-end; align-items: flex-end; }
   .row.bot { align-self: flex-start; align-items: flex-start; }
-
   .bubble {
-    padding: 12px 15px; border-radius: 18px;
-    line-height: 1.5; font-size: 15px;
-    word-wrap: break-word; white-space: pre-wrap;
-    animation: pop .18s ease-out;
+    padding: 12px 15px; border-radius: 18px; line-height: 1.5; font-size: 15px;
+    word-wrap: break-word; white-space: pre-wrap; animation: pop .18s ease-out;
   }
   @keyframes pop {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
   }
   .row.user .bubble {
-    background: var(--user-grad); color: #fff;
-    border-bottom-right-radius: 6px;
-    box-shadow: 0 4px 14px rgba(79,124,255,.25);
+    background: var(--user-grad); color: #fff; border-bottom-right-radius: 6px;
+    box-shadow: 0 4px 14px rgba(91,140,255,.25);
   }
   .row.bot .bubble {
     background: var(--bot-bg); border: 1px solid var(--border);
     border-bottom-left-radius: 6px;
   }
-
-  .msg-actions {
-    display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap;
-  }
+  .msg-actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
   .action-btn {
     font-size: 12px; background: var(--panel-2); color: var(--muted);
     border: 1px solid var(--border); border-radius: 9px;
     padding: 5px 10px; cursor: pointer;
   }
   .action-btn:hover { color: var(--text); }
-
   .gen-img {
     max-width: 100%; border-radius: 14px; margin-top: 10px;
     display: block; border: 1px solid var(--border);
@@ -150,8 +122,6 @@
     background: var(--panel-2); color: #cfd8ea; text-decoration: none;
     border: 1px solid var(--border);
   }
-
-  /* Code */
   .code-block {
     margin-top: 10px; border-radius: 14px; overflow: hidden;
     border: 1px solid var(--border); background: #0b0f16; width: 100%;
@@ -173,12 +143,9 @@
     font-size: 13px; line-height: 1.55;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-
-  /* Image preview */
   #preview {
     display: none; padding: 10px 14px; background: var(--panel);
-    border-top: 1px solid var(--border);
-    align-items: center; gap: 10px;
+    border-top: 1px solid var(--border); align-items: center; gap: 10px;
   }
   #preview img {
     width: 50px; height: 50px; object-fit: cover; border-radius: 10px;
@@ -189,8 +156,6 @@
     background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
     border-radius: 9px; padding: 7px 12px; font-size: 12px; cursor: pointer;
   }
-
-  /* Footer */
   footer {
     display: flex; align-items: flex-end; gap: 8px;
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
@@ -207,33 +172,25 @@
     border-radius: 16px; border: 1px solid var(--border);
     background: var(--bg); color: var(--text);
     font-size: 16px; outline: none;
-    resize: none;
   }
   #input:focus { border-color: var(--accent); }
   .send {
     width: 46px; height: 46px; border: none; border-radius: 14px;
-    background: var(--user-grad); color: #fff;
-    font-size: 18px; cursor: pointer;
-    display: grid; place-items: center;
-    box-shadow: 0 6px 18px rgba(79,124,255,.35);
+    background: var(--user-grad); color: #fff; font-size: 18px;
+    cursor: pointer; display: grid; place-items: center;
+    box-shadow: 0 6px 18px rgba(91,140,255,.35);
   }
   .send:disabled { opacity: .45; }
-
-  /* Scrollbar */
   ::-webkit-scrollbar { width: 6px; }
   ::-webkit-scrollbar-thumb { background: #2a3346; border-radius: 4px; }
-
-  /* Welcome message */
   .welcome {
     align-self: center; text-align: center;
-    margin-top: 28px; color: var(--muted); font-size: 14px;
-    max-width: 280px;
+    margin-top: 28px; color: var(--muted); font-size: 14px; max-width: 280px;
   }
   .welcome .logo {
-    width: 64px; height: 64px; margin: 0 auto 14px;
-    border-radius: 20px; background: var(--user-grad);
-    display: grid; place-items: center; font-size: 28px;
-    box-shadow: 0 10px 30px rgba(79,124,255,.35);
+    width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 20px;
+    background: var(--user-grad); display: grid; place-items: center;
+    font-size: 28px; box-shadow: 0 10px 30px rgba(91,140,255,.35);
   }
 </style>
 </head>
@@ -254,12 +211,19 @@
     <button class="icon-btn" id="openSb">☰</button>
     <div class="head-title">
       <h1>Fantom</h1>
-      <p>Fantom Studio • Тузовский Иван</p>
+      <p>ИИ-ассистент • Fantom Studio</p>
     </div>
-    <select class="model-pill" id="modelSelect">
-      <option value="fantom-4">Fantom 4</option>
-      <option value="fantom-4.5">Fantom 4.5</option>
-    </select>
+    <div class="controls">
+      <select class="model-pill" id="modelSelect">
+        <option value="fantom-4">Fantom 4</option>
+        <option value="fantom-4.5">Fantom 4.5</option>
+      </select>
+      <select class="model-pill" id="imageModelSelect">
+        <option value="default">Картинки: Pollinations</option>
+        <option value="flux">Картинки: Flux</option>
+        <option value="turbo">Картинки: Turbo</option>
+      </select>
+    </div>
   </header>
 
   <div id="chat"></div>
@@ -291,6 +255,7 @@ const preview = document.getElementById("preview");
 const previewImg = document.getElementById("previewImg");
 const removeImg = document.getElementById("removeImg");
 const modelSelect = document.getElementById("modelSelect");
+const imageModelSelect = document.getElementById("imageModelSelect");
 
 let currentChatId = null;
 let currentImage = null;
@@ -307,10 +272,7 @@ attachBtn.onclick = () => fileInput.click();
 fileInput.onchange = () => {
   const f = fileInput.files[0];
   if (!f) return;
-  if (f.size > 4 * 1024 * 1024) {
-    alert("Файл больше 4 МБ, выбери поменьше");
-    return;
-  }
+  if (f.size > 4 * 1024 * 1024) { alert("Файл больше 4 МБ, выбери поменьше"); return; }
   const reader = new FileReader();
   reader.onload = () => {
     currentImage = reader.result;
@@ -320,18 +282,14 @@ fileInput.onchange = () => {
   reader.readAsDataURL(f);
 };
 removeImg.onclick = () => {
-  currentImage = null;
-  fileInput.value = "";
-  preview.style.display = "none";
+  currentImage = null; fileInput.value = ""; preview.style.display = "none";
 };
 
 function renderWelcome() {
   const w = document.createElement("div");
   w.className = "welcome";
-  w.innerHTML = `
-    <div class="logo">⚡</div>
-    <div>Привет! Я <b>Fantom</b> — твой ИИ-ассистент.<br>Пиши, спрашивай, прикрепляй фото или проси нарисовать картинку.</div>
-  `;
+  w.innerHTML = `<div class="logo">⚡</div>
+    <div>Привет! Я <b>Fantom</b> — твой ИИ-ассистент.<br>Пиши, спрашивай, прикрепляй фото или проси нарисовать картинку.</div>`;
   chatEl.appendChild(w);
 }
 
@@ -362,14 +320,11 @@ function renderMessage(text, who, imageUrl) {
           btn.textContent = "Скопировано ✓";
           setTimeout(() => btn.textContent = "Копировать", 1500);
         });
-        head.appendChild(langSpan);
-        head.appendChild(btn);
+        head.appendChild(langSpan); head.appendChild(btn);
         const pre = document.createElement("pre");
         const codeEl = document.createElement("code");
-        codeEl.textContent = code;
-        pre.appendChild(codeEl);
-        block.appendChild(head);
-        block.appendChild(pre);
+        codeEl.textContent = code; pre.appendChild(codeEl);
+        block.appendChild(head); block.appendChild(pre);
         bubble.appendChild(block);
         i += 3;
       } else i += 1;
@@ -377,28 +332,19 @@ function renderMessage(text, who, imageUrl) {
 
     if (imageUrl) {
       const img = document.createElement("img");
-      img.className = "gen-img";
-      img.src = imageUrl;
-      img.alt = "Сгенерированное изображение";
+      img.className = "gen-img"; img.src = imageUrl; img.alt = "Изображение";
       bubble.appendChild(img);
       const acts = document.createElement("div");
       acts.className = "img-actions";
       const dl = document.createElement("a");
-      dl.href = imageUrl;
-      dl.download = "fantom-image.png";
-      dl.target = "_blank";
-      dl.textContent = "Скачать";
+      dl.href = imageUrl; dl.download = "fantom-image.png"; dl.target = "_blank"; dl.textContent = "Скачать";
       const open = document.createElement("a");
-      open.href = imageUrl;
-      open.target = "_blank";
-      open.textContent = "Открыть";
-      acts.appendChild(dl);
-      acts.appendChild(open);
+      open.href = imageUrl; open.target = "_blank"; open.textContent = "Открыть";
+      acts.appendChild(dl); acts.appendChild(open);
       bubble.appendChild(acts);
     }
 
     row.appendChild(bubble);
-
     const actions = document.createElement("div");
     actions.className = "msg-actions";
     const copyBtn = document.createElement("button");
@@ -424,8 +370,7 @@ function renderUserWithImage(text, img) {
   const bubble = document.createElement("div");
   bubble.className = "bubble";
   const im = document.createElement("img");
-  im.className = "gen-img";
-  im.src = img;
+  im.className = "gen-img"; im.src = img;
   bubble.appendChild(im);
   if (text) bubble.appendChild(document.createTextNode(text));
   row.appendChild(bubble);
@@ -443,16 +388,14 @@ async function loadChats() {
     const span = document.createElement("span");
     span.textContent = c.title || "Чат";
     const del = document.createElement("button");
-    del.className = "chat-del";
-    del.textContent = "🗑";
+    del.className = "chat-del"; del.textContent = "🗑";
     del.onclick = async (e) => {
       e.stopPropagation();
       await fetch("/api/chats/" + c.id, { method: "DELETE" });
       if (currentChatId === c.id) newChat();
       loadChats();
     };
-    item.appendChild(span);
-    item.appendChild(del);
+    item.appendChild(span); item.appendChild(del);
     item.onclick = () => openChat(c.id);
     chatList.appendChild(item);
   });
@@ -461,9 +404,7 @@ async function loadChats() {
 async function newChat() {
   const res = await fetch("/api/chats", { method: "POST" });
   const c = await res.json();
-  currentChatId = c.id;
-  chatEl.innerHTML = "";
-  toggleSb(false);
+  currentChatId = c.id; chatEl.innerHTML = ""; toggleSb(false);
   renderWelcome();
 }
 
@@ -497,11 +438,10 @@ async function sendMsg() {
     chatId: currentChatId,
     message: text,
     image: currentImage,
-    model: modelSelect.value
+    model: modelSelect.value,
+    imageModel: imageModelSelect.value
   };
-  currentImage = null;
-  fileInput.value = "";
-  preview.style.display = "none";
+  currentImage = null; fileInput.value = ""; preview.style.display = "none";
   send.disabled = true;
 
   try {
@@ -522,10 +462,7 @@ async function sendMsg() {
 document.getElementById("newChat").onclick = newChat;
 send.onclick = sendMsg;
 input.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    sendMsg();
-  }
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMsg(); }
 });
 
 (async () => {
