@@ -118,7 +118,7 @@ app.post("/api/chat", async (req, res) => {
           model: m,
           messages: apiMessages,
           temperature: 0.8,
-          max_tokens: 2048
+          max_tokens: 800
         });
         reply = r.choices[0].message.content;
         break;
